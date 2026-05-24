@@ -1,0 +1,37 @@
+.fault-box-container {
+  background: #3e4444;
+  padding: 1rem;
+  border-radius: 10px;
+  margin: 1.2rem 0;
+}
+
+.fault-input {
+  width: 70%;
+  height: 30px;   /* FIXED HEIGHT */
+  resize: none;    /* DISABLE RESIZE */
+  background: #484f4f;
+  color: white;
+  border: 1px solid #777;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.95rem;
+  white-space: pre-wrap; /* show placeholder line breaks */
+}
+
+
+.fault-submit-btn {
+  margin-top: 10px;
+  padding: 0.6rem 1rem;
+  background: #1FB8CD;
+  border: none;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 1rem;
+  transition: 0.2s;
+}
+
+.fault-submit-btn:hover {
+  background: #17a0b6;
+}

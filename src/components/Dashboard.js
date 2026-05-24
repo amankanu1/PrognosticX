@@ -1,7 +1,63 @@
-import React from "react";
-import APP_DATA from "../data.js";
+import React, { useEffect, useState } from "react";
+import GeneralChatbot from "./GeneralChatBot.js";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  ResponsiveContainer,
+} from "recharts";
 
 function Dashboard() {
+  const [activeFaults, setActiveFaults] = useState(0);
+  const [severityData, setSeverityData] = useState([]);
+  const [faults, setFaults] = useState([]);
+
+  const NGROK_URL = "http://localhost:5000";
+
+  // -------------------------
+  // Fetch Fault Stats
+  // -------------------------
+  const fetchFaultStats = async () => {
+    try {
+      const res = await fetch(`${NGROK_URL}/fault_stats`);
+      const data = await res.json();
+
+      setActiveFaults(data?.total_faults || 0);
+
+      const chartData = Object.entries(data?.severity_breakdown || {}).map(
+        ([sev, count]) => ({
+          severity: sev,
+          count: count,
+        })
+      );
+
+      setSeverityData(chartData);
+    } catch (err) {
+      console.error("Error loading fault stats:", err);
+    }
+  };
+
+  // -------------------------
+  // Fetch All Faults
+  // -------------------------
+  const fetchFaults = async () => {
+    try {
+      const res = await fetch(`${NGROK_URL}/faults`);
+      const data = await res.json();
+      setFaults(data);
+    } catch (err) {
+      console.error("Error loading faults:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchFaultStats();
+    fetchFaults();
+  }, []);
+
   return (
     <div>
       <div className="page-header">
@@ -9,61 +65,81 @@ function Dashboard() {
         <p className="page-subtitle">System health and key performance indicators</p>
       </div>
 
-      {/* Metrics */}
-      <div className="metrics-grid">
-        <div className="metric-card">
-          <div className="metric-header"><h3>System Health</h3>❤️</div>
-          <div className="metric-value">{APP_DATA.metrics.system_health}%</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-header"><h3>Active Faults</h3>⚡</div>
-          <div className="metric-value">{APP_DATA.metrics.active_faults}</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-header"><h3>Pending Tasks</h3>📋</div>
-          <div className="metric-value">{APP_DATA.metrics.pending_maintenance}</div>
-        </div>
-        <div className="metric-card">
-          <div className="metric-header"><h3>Uptime</h3>⏱️</div>
-          <div className="metric-value">{APP_DATA.metrics.uptime_percentage}%</div>
-        </div>
-      </div>
+      <GeneralChatbot />
 
-      {/* Equipment Cards */}
-      <div className="dashboard-section">
-        <h3>Equipment Status</h3>
-        {APP_DATA.equipment.length === 0 ? (
-          <p>No equipment data available</p>
-        ) : (
-          <div className="equipment-overview">
-            {APP_DATA.equipment.map(eq => (
-              <div key={eq.id} className="equipment-card">
-                <h4>{eq.name}</h4>
-                <p>{eq.type}</p>
-                <p>{eq.location}</p>
-                <p><b>Health:</b> {eq.health_score}%</p>
-                <p><b>RUL:</b> {eq.rul_days} days</p>
-              </div>
-            ))}
+      {/* METRICS SECTION */}
+      <div className="metrics-grid" style={{ display: "flex", gap: "20px" }}>
+        
+        {/* Active Faults Card */}
+        <div className="metric-card" style={{ flex: 1 , background:"#0f1a2b"}}>
+          <div className="metric-header">
+            <h3>Active Faults</h3> ⚡
           </div>
-        )}
+          <div className="metric-value">{activeFaults}</div>
+        </div>
+
+        {/* Severity Bar Graph */}
+        <div
+          className="metric-card"
+          style={{
+            flex: 2,
+            padding: "15px",
+            background: "#0f1a2b",
+            borderRadius: "12px",
+          }}
+        >
+          <h3 style={{ marginBottom: "10px" }}>Faults by Severity</h3>
+
+          {severityData.length === 0 ? (
+            <p>No data available</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={severityData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#233044" />
+                <XAxis dataKey="severity" stroke="#aaa" />
+                <YAxis allowDecimals={false} stroke="#aaa" />
+                <Tooltip />
+                <Bar dataKey="count" fill="#1dcaff" barSize={40} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
       </div>
 
-      {/* Alerts */}
-      <div className="dashboard-section">
-        <h3>Recent Alerts</h3>
-        {APP_DATA.faults.filter(f => f.status === "active").length === 0 ? (
-          <p>No active alerts</p>
+      {/* -------------------------- */}
+      {/* 🔥 RECENT HIGH-SEVERITY ALERTS */}
+      {/* -------------------------- */}
+      <div className="dashboard-section" style={{ marginTop: "30px" }}>
+        <h3>Recent High Severity Alerts</h3>
+
+        {faults.filter(f => f.severity.toLowerCase() === "high").length === 0 ? (
+          <p>No high-severity alerts 🎉</p>
         ) : (
-          <div className="alerts-list">
-            {APP_DATA.faults
-              .filter(f => f.status === "active")
+          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            {faults
+              .filter(f => f.severity.toLowerCase() === "high")
               .map(fault => (
-                <div key={fault.id} className={`alert-item ${fault.severity}`}>
-                  <h4>{fault.equipment_name} - {fault.type}</h4>
-                  <p>{fault.description}</p>
+                <div
+                  key={fault.id}
+                  style={{
+                    background: "#0f1a2b",
+                    borderLeft: "6px solid #ff4b4b",
+                    padding: "20px",
+                    borderRadius: "10px",
+                    color: "white",
+                  }}
+                >
+                  <h3 style={{ marginBottom: "10px", color: "#ff6b6b" }}>
+                    🔥 {fault.fault_type} detected
+                  </h3>
+
+                  <p><b>Equipment:</b> {fault.equipment_name}</p>
+                  <p><b>Description:</b> {fault.description}</p>
+                  <p><b>Status:</b> {fault.status}</p>
+                  <p><b>Severity:</b> {fault.severity}</p>
+
                   <small>
-                    Detected at: {new Date(fault.detected_at).toLocaleString()}
+                    <b>Detected at:</b> {new Date(fault.detected_at).toLocaleString()}
                   </small>
                 </div>
               ))}
